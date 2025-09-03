@@ -1,0 +1,5 @@
+module Main where
+
+import Prelude
+
+main x = tail tail [1, 2, 3]

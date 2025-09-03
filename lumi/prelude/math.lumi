@@ -1,0 +1,7 @@
+module Math (identity, double) where
+
+identity :: Int -> Int
+identity x = x
+
+double :: Int -> Int  
+double x = x + x

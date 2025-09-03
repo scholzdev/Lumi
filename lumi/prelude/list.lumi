@@ -1,0 +1,17 @@
+module List (length, head, tail, map) where
+
+length xs = match xs with
+    | [] -> 0
+    | (y:ys) -> 1 + length ys
+
+head xs = match xs with
+    | (y:ys) -> y
+    | [] -> 0
+
+tail xs = match xs with
+    | (y:ys) -> ys
+    | [] -> []
+
+map f xs = match xs with
+    | [] -> []
+    | (y:ys) -> (f y) : (map f ys)

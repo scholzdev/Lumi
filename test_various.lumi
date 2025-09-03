@@ -1,0 +1,5 @@
+module Test where
+
+test a c = a ++ c
+
+main x = type test

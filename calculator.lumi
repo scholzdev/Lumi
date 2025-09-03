@@ -1,0 +1,12 @@
+module Calculator (add, multiply) where
+
+import Math
+import Utils
+
+-- Exported functions
+add x y = x + y
+
+multiply x y = x * y
+
+-- Private helper function (not exported)
+helper x = x + 10

@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: 0BSD
+# Author: Lasse Collin
+
+prefix=/Users/scholzf/dev/lumi/env/.venv
+exec_prefix=/Users/scholzf/dev/lumi/env/.venv
+libdir=/Users/scholzf/dev/lumi/env/.venv/lib
+includedir=/Users/scholzf/dev/lumi/env/.venv/include
+
+Name: liblzma
+Description: General purpose data compression library
+URL: https://tukaani.org/xz/
+Version: 5.8.1
+Cflags: -I${includedir}
+Cflags.private: -DLZMA_API_STATIC
+Libs: -L${libdir} -llzma
+Libs.private: -pthread -lpthread 

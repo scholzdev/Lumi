@@ -1,0 +1,84 @@
+{
+  "build": "hf8de324_0",
+  "build_number": 0,
+  "channel": "https://conda.anaconda.org/conda-forge/osx-arm64",
+  "constrains": [],
+  "depends": [
+    "__osx >=11.0",
+    "libzlib >=1.3.1,<2.0a0"
+  ],
+  "extracted_package_dir": "/Users/scholzf/anaconda3/pkgs/libsqlite-3.50.4-hf8de324_0",
+  "features": "",
+  "files": [
+    "include/sqlite3.h",
+    "include/sqlite3ext.h",
+    "lib/libsqlite3.0.dylib",
+    "lib/libsqlite3.3.50.4.dylib",
+    "lib/libsqlite3.dylib",
+    "lib/pkgconfig/sqlite3.pc"
+  ],
+  "fn": "libsqlite-3.50.4-hf8de324_0.conda",
+  "license": "blessing",
+  "link": {
+    "source": "/Users/scholzf/anaconda3/pkgs/libsqlite-3.50.4-hf8de324_0",
+    "type": 1
+  },
+  "md5": "2e7f18b6408aca87d84221c36f8dd950",
+  "name": "libsqlite",
+  "package_tarball_full_path": "/Users/scholzf/anaconda3/pkgs/libsqlite-3.50.4-hf8de324_0.conda",
+  "paths_data": {
+    "paths": [
+      {
+        "_path": "include/sqlite3.h",
+        "path_type": "hardlink",
+        "sha256": "abd1514e0351f79393d1be882830afdb40a8099e8257f311f0bfdf8486f11bea",
+        "sha256_in_prefix": "abd1514e0351f79393d1be882830afdb40a8099e8257f311f0bfdf8486f11bea",
+        "size_in_bytes": 661968
+      },
+      {
+        "_path": "include/sqlite3ext.h",
+        "path_type": "hardlink",
+        "sha256": "9a91de0d5e5ccc04ec59041275c67972d6f8894f7543a10033e387b69987beb5",
+        "sha256_in_prefix": "9a91de0d5e5ccc04ec59041275c67972d6f8894f7543a10033e387b69987beb5",
+        "size_in_bytes": 38321
+      },
+      {
+        "_path": "lib/libsqlite3.0.dylib",
+        "path_type": "softlink",
+        "sha256": "171da2371c20f91d4b08c422acf0482781e0607398fb243595d29aa86d079726",
+        "size_in_bytes": 1712256
+      },
+      {
+        "_path": "lib/libsqlite3.3.50.4.dylib",
+        "path_type": "hardlink",
+        "sha256": "171da2371c20f91d4b08c422acf0482781e0607398fb243595d29aa86d079726",
+        "sha256_in_prefix": "171da2371c20f91d4b08c422acf0482781e0607398fb243595d29aa86d079726",
+        "size_in_bytes": 1712256
+      },
+      {
+        "_path": "lib/libsqlite3.dylib",
+        "path_type": "softlink",
+        "sha256": "171da2371c20f91d4b08c422acf0482781e0607398fb243595d29aa86d079726",
+        "size_in_bytes": 1712256
+      },
+      {
+        "_path": "lib/pkgconfig/sqlite3.pc",
+        "file_mode": "text",
+        "path_type": "hardlink",
+        "prefix_placeholder": "/Users/runner/miniforge3/conda-bld/sqlite-split_1753948317655/_h_env_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placehold_placeh",
+        "sha256": "05367c68839f445a08bdff1d41251b42c583586aa43139dbaa76a277d61ad506",
+        "sha256_in_prefix": "7e1f9e60f2ad28faa5b3a96d2cc97c6124e89af31ee679ac6205e2d4b73c46e6",
+        "size_in_bytes": 515
+      }
+    ],
+    "paths_version": 1
+  },
+  "requested_spec": "None",
+  "sha256": "567d19bfa3cb5de3375e2dd0459364cfd642d627714d62239aab9f345e37f678",
+  "size": 898778,
+  "subdir": "osx-arm64",
+  "timestamp": 1753948582073,
+  "track_features": "",
+  "url": "https://conda.anaconda.org/conda-forge/osx-arm64/libsqlite-3.50.4-hf8de324_0.conda",
+  "version": "3.50.4"
+}

@@ -1,0 +1,70 @@
+module Char (isAlpha, isDigit, isSpace, isUpper, isLower, toUpper, toLower, isAlphaNum) where
+
+-- Check if character is alphabetic (a-z, A-Z)
+isAlpha c = match c with
+    | 'a' -> True | 'b' -> True | 'c' -> True | 'd' -> True | 'e' -> True
+    | 'f' -> True | 'g' -> True | 'h' -> True | 'i' -> True | 'j' -> True
+    | 'k' -> True | 'l' -> True | 'm' -> True | 'n' -> True | 'o' -> True
+    | 'p' -> True | 'q' -> True | 'r' -> True | 's' -> True | 't' -> True
+    | 'u' -> True | 'v' -> True | 'w' -> True | 'x' -> True | 'y' -> True
+    | 'z' -> True | 'A' -> True | 'B' -> True | 'C' -> True | 'D' -> True
+    | 'E' -> True | 'F' -> True | 'G' -> True | 'H' -> True | 'I' -> True
+    | 'J' -> True | 'K' -> True | 'L' -> True | 'M' -> True | 'N' -> True
+    | 'O' -> True | 'P' -> True | 'Q' -> True | 'R' -> True | 'S' -> True
+    | 'T' -> True | 'U' -> True | 'V' -> True | 'W' -> True | 'X' -> True
+    | 'Y' -> True | 'Z' -> True
+    | _ -> False
+
+-- Check if character is digit (0-9)
+isDigit c = match c with
+    | '0' -> True | '1' -> True | '2' -> True | '3' -> True | '4' -> True
+    | '5' -> True | '6' -> True | '7' -> True | '8' -> True | '9' -> True
+    | _ -> False
+
+-- Check if character is whitespace
+isSpace c = match c with
+    | ' ' -> True | '\t' -> True | '\n' -> True | '\r' -> True
+    | _ -> False
+
+-- Check if character is uppercase
+isUpper c = match c with
+    | 'A' -> True | 'B' -> True | 'C' -> True | 'D' -> True | 'E' -> True
+    | 'F' -> True | 'G' -> True | 'H' -> True | 'I' -> True | 'J' -> True
+    | 'K' -> True | 'L' -> True | 'M' -> True | 'N' -> True | 'O' -> True
+    | 'P' -> True | 'Q' -> True | 'R' -> True | 'S' -> True | 'T' -> True
+    | 'U' -> True | 'V' -> True | 'W' -> True | 'X' -> True | 'Y' -> True
+    | 'Z' -> True
+    | _ -> False
+
+-- Check if character is lowercase
+isLower c = match c with
+    | 'a' -> True | 'b' -> True | 'c' -> True | 'd' -> True | 'e' -> True
+    | 'f' -> True | 'g' -> True | 'h' -> True | 'i' -> True | 'j' -> True
+    | 'k' -> True | 'l' -> True | 'm' -> True | 'n' -> True | 'o' -> True
+    | 'p' -> True | 'q' -> True | 'r' -> True | 's' -> True | 't' -> True
+    | 'u' -> True | 'v' -> True | 'w' -> True | 'x' -> True | 'y' -> True
+    | 'z' -> True
+    | _ -> False
+
+-- Convert to uppercase
+toUpper c = match c with
+    | 'a' -> 'A' | 'b' -> 'B' | 'c' -> 'C' | 'd' -> 'D' | 'e' -> 'E'
+    | 'f' -> 'F' | 'g' -> 'G' | 'h' -> 'H' | 'i' -> 'I' | 'j' -> 'J'
+    | 'k' -> 'K' | 'l' -> 'L' | 'm' -> 'M' | 'n' -> 'N' | 'o' -> 'O'
+    | 'p' -> 'P' | 'q' -> 'Q' | 'r' -> 'R' | 's' -> 'S' | 't' -> 'T'
+    | 'u' -> 'U' | 'v' -> 'V' | 'w' -> 'W' | 'x' -> 'X' | 'y' -> 'Y'
+    | 'z' -> 'Z'
+    | _ -> c
+
+-- Convert to lowercase
+toLower c = match c with
+    | 'A' -> 'a' | 'B' -> 'b' | 'C' -> 'c' | 'D' -> 'd' | 'E' -> 'e'
+    | 'F' -> 'f' | 'G' -> 'g' | 'H' -> 'h' | 'I' -> 'i' | 'J' -> 'j'
+    | 'K' -> 'k' | 'L' -> 'l' | 'M' -> 'm' | 'N' -> 'n' | 'O' -> 'o'
+    | 'P' -> 'p' | 'Q' -> 'q' | 'R' -> 'r' | 'S' -> 's' | 'T' -> 't'
+    | 'U' -> 'u' | 'V' -> 'v' | 'W' -> 'w' | 'X' -> 'x' | 'Y' -> 'y'
+    | 'Z' -> 'z'
+    | _ -> c
+
+-- Check if character is alphanumeric (letter or digit)
+isAlphaNum c = if isAlpha c then True else isDigit c
