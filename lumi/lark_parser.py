@@ -11,17 +11,18 @@ start: program
 
 program: module_header import_decl* item*
 
-module_header: "module" IDENTIFIER "(" [export_list] ")" "where" _NEWLINE*  -> module_decl
-             | "module" IDENTIFIER "where" _NEWLINE*  -> module_decl_no_exports
+module_header: "module" (IDENTIFIER | CONSTRUCTOR) "(" [export_list] ")" "where" _NEWLINE*  -> module_decl
+             | "module" (IDENTIFIER | CONSTRUCTOR) "where" _NEWLINE*  -> module_decl_no_exports
              | -> empty_module
 
-export_list: IDENTIFIER ("," IDENTIFIER)*  -> exports
+export_list: (IDENTIFIER | CONSTRUCTOR) ("," (IDENTIFIER | CONSTRUCTOR))*  -> exports
 
-import_decl: "import" IDENTIFIER _NEWLINE*  -> import_stmt
+import_decl: "import" (IDENTIFIER | CONSTRUCTOR) ("(" export_list ")")? _NEWLINE*  -> import_stmt
 
 item: statement _NEWLINE*
 
-statement: trait_decl
+statement: data_decl
+         | trait_decl
          | trait_impl
          | type_signature
          | function_def
@@ -30,6 +31,10 @@ statement: trait_decl
 function_def: IDENTIFIER pattern* "=" expression  -> func_def
 
 type_signature: IDENTIFIER "::" type  -> type_sig
+
+data_decl: "data" CONSTRUCTOR type_var* "=" constructor ("|" constructor)*  -> data_declaration
+
+constructor: CONSTRUCTOR type_atom*  -> data_constructor
 
 trait_decl: "trait" IDENTIFIER IDENTIFIER "where" _NEWLINE+ trait_method+  -> trait_declaration
 
@@ -51,10 +56,13 @@ aexp: qvar
     | "(" expression ")"
     | list_expr
     | tuple_expr
-    | if_expr
+    | "(" op_section ")"  -> op_section_expr
     | let_expr
     | lambda_expr
     | match_expr
+
+op_section: infixop expression  -> left_section
+          | expression infixop  -> right_section
 
 infixop: "+"  -> plus_op
        | "-"  -> minus_op
@@ -72,6 +80,7 @@ infixop: "+"  -> plus_op
        | ":"  -> cons_op
 
 qvar: IDENTIFIER  -> identifier
+    | CONSTRUCTOR -> constructor_var
 
 literal: NUMBER   -> number
        | STRING   -> string
@@ -103,16 +112,19 @@ pattern: NUMBER                -> pattern_number
        | "(" pattern ":" pattern ")"       -> pattern_cons
        | "(" pattern "," pattern ("," pattern)* ")"  -> pattern_tuple
 
-type: type_atom ("->" type)*  -> type_arrow_right
+type: type_atom ("->" type)?  -> type_arrow_right
 
-type_atom: IDENTIFIER         -> type_var
+type_var: IDENTIFIER
+type_atom: IDENTIFIER
          | "(" type ")"
+         | "[" type "]"
 
+IDENTIFIER: /[a-z][a-zA-Z0-9_']*/
+CONSTRUCTOR: /[A-Z][a-zA-Z0-9_']*/
 NUMBER: /\d+/
 STRING: /"([^"\\]|\\.)*"/
 CHAR: /'([^'\\]|\\.)'/
 BOOLEAN: "True" | "False"
-IDENTIFIER: /[a-zA-Z_][a-zA-Z0-9_']*/
 
 // Comments
 COMMENT: /--[^\r\n]*/
@@ -293,7 +305,11 @@ class LumiTransformer(Transformer):
         return Bool(value=items[0] == "True")
 
     def identifier(self, items):
-        return Var(name=str(items[0]))
+        return Var(items[0].value)
+    
+    def constructor_var(self, items):
+        # Constructor used as a value (e.g., Nothing, Just)
+        return Var(items[0].value)
     
     def aexp(self, items):
         """Transform aexp - atomic expression"""
@@ -302,6 +318,28 @@ class LumiTransformer(Transformer):
     def qvar(self, items):
         """Transform qvar - qualified variable"""
         return items[0]  # Just pass through the identifier
+    
+    def op_section_expr(self, items):
+        """Transform operator section"""
+        return items[0]
+    
+    def left_section(self, items):
+        """Transform left section like (+1) into lambda x -> x + 1"""
+        op_str = items[0]  # This is already the operator string from the transformer
+        expr = items[1]
+        # Create lambda: lambda x -> x op expr
+        # BinOp(left, op, right)
+        body = BinOp(left=Var("_x"), op=op_str, right=expr)
+        return Lambda(param="_x", body=body)
+    
+    def right_section(self, items):
+        """Transform right section like (1+) into lambda x -> 1 + x"""
+        expr = items[0]
+        op_str = items[1]  # This is already the operator string from the transformer
+        # Create lambda: lambda x -> expr op x
+        # BinOp(left, op, right)
+        body = BinOp(left=expr, op=op_str, right=Var("_x"))
+        return Lambda(param="_x", body=body)
     
     def list_literal(self, items):
         # Filter out None values (from empty lists)
@@ -425,12 +463,35 @@ class LumiTransformer(Transformer):
         module_name = items[0].value
         return ImportStmt(module_name=module_name)
     
+    def data_declaration(self, items):
+        # data Maybe a = Nothing | Just a
+        type_name = items[0]
+        # Collect type parameters (all items before '=' that are identifiers)
+        type_params = []
+        constructors_start = 0
+        for i, item in enumerate(items[1:], 1):
+            if isinstance(item, Constructor):
+                constructors_start = i
+                break
+            else:
+                # It's a type parameter
+                type_params.append(item)
+        
+        constructors = items[constructors_start:]
+        return DataDecl(name=type_name, type_params=type_params, constructors=constructors)
+    
+    def data_constructor(self, items):
+        # Just a  or  Nothing  or  Cons a (List a)
+        constructor_name = items[0]
+        fields = items[1:]  # Type expressions for fields
+        return Constructor(name=constructor_name, fields=fields)
+    
     def trait_declaration(self, items):
-        # trait Name TypeVar [where constraints] where methods
-        trait_name = items[0].value
-        type_var = items[1].value
-        # TODO: Parse constraints if present
-        methods = [item for item in items[2:] if isinstance(item, TypeSig)]
+        # trait Showable a where
+        #     show :: a -> String
+        trait_name = items[0]
+        type_var = items[1]
+        methods = [TypeSig(name=method.name, type_expr=method.type_expr) for method in items[2:]]
         return TraitDecl(name=trait_name, type_var=type_var, constraints=[], methods=methods)
     
     def trait_implementation(self, items):

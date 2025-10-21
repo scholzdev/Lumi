@@ -22,9 +22,10 @@ if __name__ == '__main__':
         env.update(create_char_primitives())
         env.update(create_list_primitives())
         
-        # Add Boolean primitives
+        # Add boolean constants
         env['True'] = True
         env['False'] = False
+        env.update(create_list_primitives())
         
         # Add putStr function
         def putStr(s):

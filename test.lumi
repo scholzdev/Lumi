@@ -1,0 +1,5 @@
+module Main where
+
+import Prelude
+
+main x = putStr (show (zip [1, 2] [3, 4]))

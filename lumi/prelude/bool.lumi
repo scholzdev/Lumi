@@ -1,0 +1,19 @@
+module Bool (not, and, or, xor, all, any) where
+
+-- Boolean operations
+not x = if x == True then False else True
+
+and x y = if x then y else False
+
+or x y = if x then True else y
+
+xor x y = if x then (if y then False else True) else y
+
+-- List boolean operations
+all pred xs = match xs with
+  | [] -> True
+  | (y:ys) -> if pred y then all pred ys else False
+
+any pred xs = match xs with
+  | [] -> False
+  | (y:ys) -> if pred y then True else any pred ys

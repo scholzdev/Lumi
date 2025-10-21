@@ -69,6 +69,8 @@ def load_module(module_name, search_paths=None):
     from .lark_parser import parse_lumi_file
     module_ast = parse_lumi_file(module_file)
     module_env = {}
+    module_env['True'] = True
+    module_env['False'] = False
     
     # Evaluate the module to get its functions
     eval_ast(module_ast, module_env)
@@ -134,6 +136,28 @@ def eval_ast(node, env=None):
             elif isinstance(item, TypeSig):
                 # Store type signatures
                 type_sigs_by_name[item.name] = item.type_expr
+            elif isinstance(item, DataDecl):
+                # Register constructors as functions
+                for constructor in item.constructors:
+                    # Create constructor function
+                    num_fields = len(constructor.fields)
+                    if num_fields == 0:
+                        # Nullary constructor: Just a constant value
+                        env[constructor.name] = (constructor.name,)
+                    else:
+                        # N-ary constructor: Create a curried function
+                        def make_constructor(ctor_name, n_fields):
+                            def constructor_func(*args):
+                                if len(args) < n_fields:
+                                    # Partial application
+                                    def partial(*more_args):
+                                        return constructor_func(*(args + more_args))
+                                    return partial
+                                else:
+                                    # Full application: return tagged tuple
+                                    return (ctor_name, *args[:n_fields])
+                            return constructor_func
+                        env[constructor.name] = make_constructor(constructor.name, num_fields)
             elif isinstance(item, TraitDecl):
                 # Store trait declarations
                 traits[item.name] = item
@@ -487,18 +511,21 @@ def match_pattern(pattern, value, env):
         return tail_env
     
     if isinstance(pattern, PatternTuple):
-        if not isinstance(value, Tuple):
+        if not isinstance(value, tuple) or len(value) != len(pattern.elements):
             return None
         
-        if len(pattern.elements) != len(value.elements):
-            return None
-        
-        current_env = env.copy()
-        for p, v in zip(pattern.elements, value.elements):
-            current_env = match_pattern(p, v, current_env)
-            if current_env is None:
+        new_env = env.copy()
+        for pat, val in zip(pattern.elements, value):
+            # Extract value from Token if needed
+            actual_val = val
+            if hasattr(val, 'value'):
+                actual_val = val.value
+            
+            result = match_pattern(pat, actual_val, new_env)
+            if result is None:
                 return None
-        return current_env
+            new_env.update(result)
+        return new_env
 
     return None
 
@@ -573,6 +600,56 @@ def create_char_primitives():
     primitives['ord'] = lambda char: char_to_ord_impl(char)
     primitives['chr'] = lambda int_val: char_from_ord_impl(int_val)
     primitives['intToString'] = lambda int_val: intToString_impl(int_val)
+    primitives['charToString'] = lambda char_val: charToString_impl(char_val)
+    
+    # showList - convert list to string representation
+    def showList_impl(list_val):
+        if isinstance(list_val, List):
+            if len(list_val.elements) == 0:
+                return List(elements=[Char(c) for c in "[]"])
+            # Check if it's a list of Chars (string)
+            if all(isinstance(elem, Char) for elem in list_val.elements):
+                chars = [elem.value for elem in list_val.elements]
+                result = '"' + ''.join(chars) + '"'
+                return List(elements=[Char(c) for c in result])
+            # List of other values
+            result = "["
+            for i, elem in enumerate(list_val.elements):
+                if isinstance(elem, Int):
+                    result += str(elem.value)
+                elif isinstance(elem, Bool):
+                    result += "True" if elem.value else "False"
+                elif isinstance(elem, List):
+                    # Recursive for nested lists
+                    nested = showList_impl(elem)
+                    result += ''.join([c.value for c in nested.elements])
+                else:
+                    result += str(elem)
+                if i < len(list_val.elements) - 1:
+                    result += ", "
+            result += "]"
+            return List(elements=[Char(c) for c in result])
+        raise ValueError(f"showList expects a list, got: {type(list_val)}")
+    
+    primitives['showList'] = lambda list_val: showList_impl(list_val)
+    
+    # show - generic show function for any value
+    def show_impl(value):
+        if isinstance(value, Int):
+            return List(elements=[Char(c) for c in str(value.value)])
+        elif isinstance(value, Bool):
+            result = "True" if value.value else "False"
+            return List(elements=[Char(c) for c in result])
+        elif isinstance(value, Char):
+            return List(elements=[Char(c) for c in f"'{value.value}'"])
+        elif isinstance(value, List):
+            return showList_impl(value)
+        elif isinstance(value, str):
+            return List(elements=[Char(c) for c in value])
+        else:
+            return List(elements=[Char(c) for c in str(value)])
+    
+    primitives['show'] = lambda value: show_impl(value)
     
     return primitives
 
@@ -695,5 +772,17 @@ def create_list_primitives():
     primitives['_type_show'] = 'Show a => a -> String'
     primitives['_type_putStr'] = 'String -> IO ()'
     primitives['type'] = lambda f: type_impl(f)
+    
+    return primitives
+
+def create_primitives():
+    # Create primitives
+    primitives = {}
+    primitives.update(create_char_primitives())
+    primitives.update(create_list_primitives())
+    
+    # Add boolean constants
+    primitives['True'] = True
+    primitives['False'] = False
     
     return primitives

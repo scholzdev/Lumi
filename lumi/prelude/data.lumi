@@ -1,0 +1,41 @@
+module Data (Nothing, Just, Left, Right, fromMaybe, fromEither, isJust, isNothing, isLeft, isRight, mapMaybe, mapEither) where
+
+-- Maybe type: represents optional values
+data Maybe a = Nothing | Just a
+
+-- Either type: represents values with two possibilities (error or success)
+data Either a b = Left a | Right b
+
+-- Maybe functions
+isJust m = match m with
+  | (tag, value) -> True
+  | _ -> False
+
+isNothing m = match m with
+  | (tag, value) -> False
+  | _ -> True
+
+fromMaybe defaultVal m = match m with
+  | (tag, value) -> value
+  | _ -> defaultVal
+
+mapMaybe f m = match m with
+  | (tag, value) -> Just (f value)
+  | _ -> Nothing
+
+-- Either functions
+isLeft e = match e with
+  | (tag, value) -> if tag == "Left" then True else False
+  | _ -> False
+
+isRight e = match e with
+  | (tag, value) -> if tag == "Right" then True else False
+  | _ -> False
+
+fromEither defaultVal e = match e with
+  | (tag, value) -> value
+  | _ -> defaultVal
+
+mapEither f e = match e with
+  | (tag, value) -> if tag == "Left" then Left value else Right (f value)
+  | _ -> e

@@ -210,6 +210,18 @@ class Program(Node):
     imports: list[ImportStmt]
     items: list[Node]
 
+# Algebraic Data Types (ADTs)
+@dataclass
+class DataDecl(Node):
+    name: str
+    type_params: list[str]  # Type variables like 'a', 'b'
+    constructors: list['Constructor']
+
+@dataclass
+class Constructor(Node):
+    name: str
+    fields: list[Node]  # Type expressions for each field
+
 # Type Classes (Traits)
 @dataclass
 class TraitDecl(Node):

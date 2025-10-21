@@ -1,0 +1,61 @@
+module Prelude (head, tail, length, null, map, filter, foldr, foldl, reverse, concat, take, drop, zip, zipWith) where
+
+-- Basic list functions
+head xs = match xs with
+  | (y:ys) -> y
+  | [] -> error "head: empty list"
+
+tail xs = match xs with
+  | (y:ys) -> ys
+  | [] -> error "tail: empty list"
+
+length xs = match xs with
+  | [] -> 0
+  | (y:ys) -> 1 + length ys
+
+null xs = match xs with
+  | [] -> True
+  | _ -> False
+
+-- Higher-order functions
+map f xs = match xs with
+  | [] -> []
+  | (y:ys) -> f y : map f ys
+
+filter pred xs = match xs with
+  | [] -> []
+  | (y:ys) -> if pred y then y : filter pred ys else filter pred ys
+
+foldr f z xs = match xs with
+  | [] -> z
+  | (y:ys) -> f y (foldr f z ys)
+
+foldl f z xs = match xs with
+  | [] -> z
+  | (y:ys) -> foldl f (f z y) ys
+
+-- List manipulation
+reverse xs = foldl (\acc -> \x -> x : acc) [] xs
+
+concat xss = foldr (\xs -> \acc -> xs ++ acc) [] xss
+
+take n xs = if n == 0 then [] else match xs with
+  | [] -> []
+  | (y:ys) -> y : take (n - 1) ys
+
+drop n xs = if n == 0 then xs else match xs with
+  | [] -> []
+  | (y:ys) -> drop (n - 1) ys
+
+-- Zip functions
+zip xs ys = match xs with
+  | [] -> []
+  | (x:xs2) -> (match ys with
+    | [] -> []
+    | (y:ys2) -> (x, y) : zip xs2 ys2)
+
+zipWith f xs ys = match xs with
+  | [] -> []
+  | (x:xs2) -> (match ys with
+    | [] -> []
+    | (y:ys2) -> f x y : zipWith f xs2 ys2)
