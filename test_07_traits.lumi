@@ -1,0 +1,12 @@
+module Main where
+
+-- Test: Type Classes (Traits)
+trait Showable a where
+  show :: a -> String
+
+implement Showable Int where
+  show x = "Int(" ++ intToString x ++ ")"
+
+greet x = "Value: " ++ show x
+
+main x = let r1 = show 42 in let r2 = greet 99 in putStr (r1 ++ "\n" ++ r2)

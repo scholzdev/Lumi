@@ -1,0 +1,8 @@
+module Main where
+
+-- Test: Lambda Functions
+square = \x -> x * x
+add = \x y -> x + y
+applyTwice f x = f (f x)
+
+main x = putStr ("square 7 = " ++ intToString (square 7) ++ "\n" ++ "add 10 20 = " ++ intToString (add 10 20) ++ "\n" ++ "applyTwice square 3 = " ++ intToString (applyTwice square 3))

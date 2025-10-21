@@ -1,6 +1,0 @@
-module Main where
-
-import Math
-import Calculator
-
-main x = add 10 20

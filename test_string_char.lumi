@@ -1,5 +1,0 @@
-module Main where
-
-import Prelude
-
-main x = head [1, 2, 3]

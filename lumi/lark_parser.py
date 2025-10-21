@@ -21,13 +21,22 @@ import_decl: "import" IDENTIFIER _NEWLINE*  -> import_stmt
 
 item: statement _NEWLINE*
 
-statement: type_signature
+statement: trait_decl
+         | trait_impl
+         | type_signature
          | function_def
          | expression
 
 function_def: IDENTIFIER pattern* "=" expression  -> func_def
 
 type_signature: IDENTIFIER "::" type  -> type_sig
+
+trait_decl: "trait" IDENTIFIER IDENTIFIER "where" _NEWLINE+ trait_method+  -> trait_declaration
+
+trait_impl: "implement" IDENTIFIER IDENTIFIER "where" _NEWLINE+ function_def+  -> trait_implementation
+          | "impl" IDENTIFIER IDENTIFIER "where" _NEWLINE+ function_def+  -> trait_implementation
+
+trait_method: IDENTIFIER "::" type _NEWLINE*  -> trait_method_sig
 
 expression: fexp  -> expression_value
 
@@ -77,11 +86,11 @@ if_expr: "if" expression "then" expression "else" expression  -> if_then_else
 
 let_expr: "let" IDENTIFIER "=" expression "in" expression  -> let_in
 
-lambda_expr: "\\" pattern+ "->" expression  -> lambda
+lambda_expr: "\\" pattern+ "->" expression  -> lambda_expr
 
 match_expr: "match" expression "with" _NEWLINE? "|"? match_case ("|" match_case)*  -> match_with
 
-match_case: pattern "->" expression _NEWLINE?  -> match_case
+match_case: pattern ("if" expression)? "->" expression _NEWLINE?  -> match_case
 
 pattern: NUMBER                -> pattern_number
        | STRING                -> pattern_string  
@@ -250,11 +259,15 @@ class LumiTransformer(Transformer):
         return Int(value=int(items[0]))
 
     def string(self, items):
-        # Remove quotes and convert to [Char]
-        string_content = items[0][1:-1]  # Remove surrounding quotes
-        # Convert string to list of Char nodes
-        char_list = [Char(value=c) for c in string_content]
-        return List(elements=char_list)
+        # Remove quotes and convert to list of chars
+        string_value = items[0][1:-1]  # Remove quotes
+        # Process escape sequences
+        string_value = string_value.replace('\\n', '\n').replace('\\t', '\t').replace('\\\\', '\\')
+        # Check if it's a single character (for Char type)
+        if len(string_value) == 1:
+            # Single character becomes a Char wrapped in a List
+            return List(elements=[Char(value=string_value)])
+        return List(elements=[Char(value=c) for c in string_value])
 
     def char(self, items):
         # Remove quotes and handle escape sequences for single character
@@ -291,7 +304,9 @@ class LumiTransformer(Transformer):
         return items[0]  # Just pass through the identifier
     
     def list_literal(self, items):
-        return List(elements=items)
+        # Filter out None values (from empty lists)
+        filtered_items = [item for item in items if item is not None]
+        return List(elements=filtered_items)
     
     def tuple_literal(self, items):
         return Tuple(elements=items)
@@ -323,11 +338,16 @@ class LumiTransformer(Transformer):
         # Convert to nested lambdas for multiple parameters
         result = body
         for pattern in reversed(patterns):
-            if hasattr(pattern, 'type') and pattern.type == 'IDENTIFIER':
-                result = Lambda(param=str(pattern), body=result)
+            # Extract parameter name from pattern
+            if hasattr(pattern, 'name'):
+                param_name = pattern.name
+            elif hasattr(pattern, 'type') and pattern.type == 'IDENTIFIER':
+                param_name = str(pattern)
             else:
-                result = Lambda(param=str(pattern), body=result)
+                param_name = str(pattern)
+            result = Lambda(param=param_name, body=result)
         return result
+    
     
     def match_with(self, items):
         # Filter out None values (from newlines) and extract expression and cases
@@ -340,10 +360,13 @@ class LumiTransformer(Transformer):
         # Filter out None values (from newlines)
         filtered_items = [item for item in items if item is not None]
         if len(filtered_items) == 3:
-            pattern, _, body = filtered_items
+            # Pattern with guard: pattern, guard_expr, body
+            pattern, guard, body = filtered_items
+            return GuardedCase(pattern=pattern, guard=guard, body=body)
         else:
+            # Pattern without guard: pattern, body
             pattern, body = filtered_items
-        return Case(pattern=pattern, body=body)
+            return Case(pattern=pattern, body=body)
     
     def pattern_number(self, items):
         return PatternLiteral(value=int(items[0]))
@@ -401,6 +424,27 @@ class LumiTransformer(Transformer):
     def import_stmt(self, items):
         module_name = items[0].value
         return ImportStmt(module_name=module_name)
+    
+    def trait_declaration(self, items):
+        # trait Name TypeVar [where constraints] where methods
+        trait_name = items[0].value
+        type_var = items[1].value
+        # TODO: Parse constraints if present
+        methods = [item for item in items[2:] if isinstance(item, TypeSig)]
+        return TraitDecl(name=trait_name, type_var=type_var, constraints=[], methods=methods)
+    
+    def trait_implementation(self, items):
+        # implement TraitName TypeName where methods
+        trait_name = items[0].value
+        type_name = items[1].value
+        # All remaining items should be FuncDef
+        methods = [item for item in items[2:] if isinstance(item, FuncDef)]
+        return TraitImpl(trait_name=trait_name, type_name=type_name, constraints=[], methods=methods)
+    
+    def trait_method_sig(self, items):
+        name = items[0].value
+        type_expr = items[1]
+        return TypeSig(name=name, type_expr=type_expr)
     
     def program(self, items):
         # items: [module_header, import_decl*, item*]

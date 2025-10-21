@@ -1,6 +1,0 @@
-module Main where
-
-import Calculator
-import Utils
-
-main x = multiply (double 5) (add 3 7)

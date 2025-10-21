@@ -1,4 +1,0 @@
-module Utils (double, triple) where
-
-double x = x * 2
-triple x = x * 3

@@ -1,0 +1,8 @@
+module Main where
+
+-- Test: If-Then-Else
+max a b = if a > b then a else b
+min a b = if a < b then a else b
+isEven n = if (n / 2) * 2 == n then "Even" else "Odd"
+
+main x = putStr ("max 10 20 = " ++ intToString (max 10 20) ++ "\n" ++ "min 10 20 = " ++ intToString (min 10 20) ++ "\n" ++ "isEven 4 = " ++ isEven 4 ++ "\n" ++ "isEven 7 = " ++ isEven 7)

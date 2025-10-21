@@ -209,3 +209,25 @@ class Program(Node):
     module_decl: ModuleDecl | None
     imports: list[ImportStmt]
     items: list[Node]
+
+# Type Classes (Traits)
+@dataclass
+class TraitDecl(Node):
+    name: str
+    type_var: str
+    constraints: list[str]  # Supertraits
+    methods: list[TypeSig]
+
+@dataclass
+class TraitImpl(Node):
+    trait_name: str
+    type_name: str
+    constraints: list[str]  # Where clauses
+    methods: list[FuncDef]
+
+# Guards for pattern matching
+@dataclass
+class GuardedCase(Node):
+    pattern: Pattern
+    guard: Node  # Boolean expression
+    body: Node

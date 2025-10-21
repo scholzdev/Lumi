@@ -60,15 +60,17 @@ if __name__ == '__main__':
                 # Call main with a dummy argument if needed
                 try:
                     main_result = main_func(0)  # Pass dummy argument
-                    if main_result is not None:
+                    # Only print if result is not None and not a function
+                    if main_result is not None and not callable(main_result):
                         print(main_result)
-                        main_executed = True
+                    main_executed = True
                 except TypeError:
                     # Try calling without arguments
                     main_result = main_func()
-                    if main_result is not None:
+                    # Only print if result is not None and not a function
+                    if main_result is not None and not callable(main_result):
                         print(main_result)
-                        main_executed = True
+                    main_executed = True
         
         # Only print result if no main function was executed
         if not main_executed and result is not None:

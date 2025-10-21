@@ -1,0 +1,11 @@
+module Main where
+
+-- Test: Recursion
+fib 0 = 0
+fib 1 = 1
+fib n = fib (n - 1) + fib (n - 2)
+
+power x 0 = 1
+power x n = x * power x (n - 1)
+
+main x = putStr ("fib 7 = " ++ intToString (fib 7) ++ "\n" ++ "power 2 5 = " ++ intToString (power 2 5))

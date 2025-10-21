@@ -1,0 +1,15 @@
+module Main where
+
+-- Test: Guards in Pattern Matching
+checkAge age = match age with
+  | x if x >= 18 -> "Adult"
+  | x if x >= 13 -> "Teenager"
+  | x -> "Child"
+
+categorize n = match n with
+  | x if x > 100 -> "Large"
+  | x if x > 0 -> "Positive"
+  | x if x == 0 -> "Zero"
+  | x -> "Negative"
+
+main x = let r1 = checkAge 25 in let r2 = checkAge 15 in let r3 = checkAge 8 in let r4 = categorize 150 in let r5 = categorize 42 in let r6 = categorize 0 in let r7 = categorize (0 - 10) in putStr (r1 ++ "\n" ++ r2 ++ "\n" ++ r3 ++ "\n" ++ r4 ++ "\n" ++ r5 ++ "\n" ++ r6 ++ "\n" ++ r7)

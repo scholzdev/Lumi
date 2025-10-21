@@ -1,0 +1,10 @@
+module Main where
+
+-- Test: List Operations
+myLength [] = 0
+myLength (x:xs) = 1 + myLength xs
+
+mySum [] = 0
+mySum (x:xs) = x + mySum xs
+
+main x = putStr ("length [1,2,3,4,5] = " ++ intToString (myLength [1, 2, 3, 4, 5]) ++ "\n" ++ "sum [1,2,3,4,5] = " ++ intToString (mySum [1, 2, 3, 4, 5]) ++ "\n" ++ "concat works")

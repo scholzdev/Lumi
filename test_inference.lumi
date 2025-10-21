@@ -1,9 +1,0 @@
-module Main where
-
--- Function with explicit type signature
-add :: Int -> Int -> Int  
-add x y = x + y
-
-double a = a * 2
-
-main x = type add

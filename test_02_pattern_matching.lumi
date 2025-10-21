@@ -1,0 +1,13 @@
+module Main where
+
+-- Test: Pattern Matching
+factorial 0 = 1
+factorial n = n * factorial (n - 1)
+
+first (x, _) = x
+second (_, y) = y
+
+headList (x:xs) = x
+headList [] = 0
+
+main x = putStr ("factorial 5 = " ++ intToString (factorial 5) ++ "\n" ++ "first (42, 99) = " ++ intToString (first (42, 99)) ++ "\n" ++ "second (42, 99) = " ++ intToString (second (42, 99)) ++ "\n" ++ "head [1,2,3] = " ++ intToString (headList [1, 2, 3]))

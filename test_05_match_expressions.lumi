@@ -1,0 +1,14 @@
+module Main where
+
+-- Test: Match Expressions
+describeList xs = match xs with
+  | [] -> "Empty list"
+  | [x] -> "Single element"
+  | (x:xs) -> "Multiple elements"
+
+describeNumber n = match n with
+  | 0 -> "Zero"
+  | 1 -> "One"
+  | _ -> "Other"
+
+main x = putStr (describeList [] ++ "\n" ++ describeList [42] ++ "\n" ++ describeList [1, 2, 3] ++ "\n" ++ describeNumber 0 ++ "\n" ++ describeNumber 1 ++ "\n" ++ describeNumber 99)

@@ -100,7 +100,8 @@ def eval_ast(node, env=None):
     if isinstance(node, Var):
         if node.name in env:
             return env[node.name]
-        raise NameError(f"Variable '{node.name}' not found")
+        else:
+            raise NameError(f"Variable '{node.name}' not found")
 
     if isinstance(node, Program):
         # Handle module system and imports
@@ -118,9 +119,11 @@ def eval_ast(node, env=None):
                 print(f"Error loading {import_stmt.module_name}: {e}")
                 # Continue execution even if import fails
         
-        # First pass: collect all function definitions and type signatures
+        # First pass: collect all function definitions, type signatures, and traits
         func_defs_by_name = {}
         type_sigs_by_name = {}
+        traits = {}
+        trait_impls = {}
         non_func_items = []
         
         for item in node.items:
@@ -131,32 +134,39 @@ def eval_ast(node, env=None):
             elif isinstance(item, TypeSig):
                 # Store type signatures
                 type_sigs_by_name[item.name] = item.type_expr
+            elif isinstance(item, TraitDecl):
+                # Store trait declarations
+                traits[item.name] = item
+            elif isinstance(item, TraitImpl):
+                # Store trait implementations
+                key = (item.trait_name, item.type_name)
+                trait_impls[key] = item
+                # Add trait methods to function definitions
+                for method in item.methods:
+                    # Prefix method name with type to avoid conflicts
+                    qualified_name = f"{item.type_name}_{method.name}"
+                    if qualified_name not in func_defs_by_name:
+                        func_defs_by_name[qualified_name] = []
+                    func_defs_by_name[qualified_name].append(method)
+                    # Also add without prefix for direct access
+                    if method.name not in func_defs_by_name:
+                        func_defs_by_name[method.name] = []
+                    func_defs_by_name[method.name].append(method)
             else:
                 non_func_items.append(item)
         
-        # Create combined functions for each name
-        for func_name, func_defs in func_defs_by_name.items():
-            combined_func = create_combined_function(func_defs, env)
-            env[func_name] = combined_func
-            
-            # Store type signature if available
-            if func_name in type_sigs_by_name:
-                # Store the explicit type signature
-                env[f'_type_{func_name}'] = str(type_sigs_by_name[func_name])
-            else:
-                # Try to infer type for functions without explicit signatures
-                try:
-                    from .type_inference import infer_function_type
-                    inferred_type = infer_function_type(func_defs[0])  # Use first definition
-                    env[f'_type_{func_name}'] = inferred_type
-                except Exception:
-                    # Fallback if type inference fails
-                    env[f'_type_{func_name}'] = 'a -> b'  # Placeholder
+        # Store traits in environment
+        env['_traits'] = traits
+        env['_trait_impls'] = trait_impls
         
         # Create combined functions for each name
         for func_name, func_defs in func_defs_by_name.items():
-            combined_func = create_combined_function(func_defs, env)
-            env[func_name] = combined_func
+            # Special case: if it's a single definition with no patterns and body is Lambda, evaluate it
+            if len(func_defs) == 1 and len(func_defs[0].patterns) == 0 and isinstance(func_defs[0].body, Lambda):
+                env[func_name] = eval_ast(func_defs[0].body, env)
+            else:
+                combined_func = create_combined_function(func_defs, env)
+                env[func_name] = combined_func
         
         # Second pass: evaluate non-function items (expressions)
         results = []
@@ -170,7 +180,7 @@ def eval_ast(node, env=None):
             node.module_decl.name == "Main" and 
             "main" in env and 
             callable(env["main"])):
-            main_result = env["main"]()
+            main_result = env["main"](0)  # Pass dummy argument
             return main_result
         
         # Return all results or the last one
@@ -341,14 +351,24 @@ def eval_ast(node, env=None):
     if isinstance(node, Match):
         expr_value = eval_ast(node.expr, env)
         for case in node.cases:
-            match_env = match_pattern(case.pattern, expr_value, env)
-            if match_env is not None:
-                return eval_ast(case.body, match_env)
+            # Check if it's a guarded case
+            if isinstance(case, GuardedCase):
+                match_env = match_pattern(case.pattern, expr_value, env)
+                if match_env is not None:
+                    # Evaluate the guard condition
+                    guard_result = eval_ast(case.guard, match_env)
+                    if guard_result:
+                        return eval_ast(case.body, match_env)
+            else:
+                # Regular case without guard
+                match_env = match_pattern(case.pattern, expr_value, env)
+                if match_env is not None:
+                    return eval_ast(case.body, match_env)
         raise RuntimeError("Non-exhaustive pattern match")
 
     raise TypeError(f"Unknown AST node: {type(node)}")
 
-def create_function_from_def(func_def, env):
+def create_function_from_def(func_def, env, recursive_func=None):
     """Create a curried function from a function definition with pattern matching"""
     def func(*args):
         if len(args) == len(func_def.patterns):
@@ -363,7 +383,8 @@ def create_function_from_def(func_def, env):
                 new_env.update(pattern_env)
             
             # Add the function itself to the environment for recursion
-            new_env[func_def.name] = func
+            # Use recursive_func if provided (for combined functions), otherwise use func
+            new_env[func_def.name] = recursive_func if recursive_func else func
             
             return eval_ast(func_def.body, new_env)
         
@@ -379,13 +400,15 @@ def create_function_from_def(func_def, env):
                     raise RuntimeError(f"Pattern match failed for {pattern}")
                 new_env.update(pattern_env)
             
-            # Create a new function definition with remaining patterns
-            remaining_func_def = FuncDef(
-                name=func_def.name,
-                patterns=remaining_patterns,
-                body=func_def.body
-            )
+            # Add the recursive function to the environment for partial application
+            new_env[func_def.name] = recursive_func if recursive_func else func
             
+            # Return a new function that takes the remaining arguments
+            # Use recursive_func for the call, not func
+            if recursive_func:
+                return lambda *rest_args: recursive_func(*(args + rest_args))
+            else:
+                return lambda *rest_args: func(*(args + rest_args))
             return create_function_from_def(remaining_func_def, new_env)
         
         else:
@@ -400,11 +423,12 @@ def create_combined_function(func_defs, env):
         for func_def in func_defs:
             try:
                 # Try this function definition
-                func = create_function_from_def(func_def, env)
+                # Pass combined_func itself for recursion
+                func = create_function_from_def(func_def, env, combined_func)
                 return func(*args)
             except RuntimeError as e:
                 # If pattern match fails, try the next definition
-                if 'Pattern match failed' in str(e):
+                if 'Pattern match failed' in str(e) or 'pattern' in str(e).lower():
                     continue
                 raise  # Re-raise other runtime errors
         
@@ -456,8 +480,10 @@ def match_pattern(pattern, value, env):
         if head_env is None:
             return None
         
+        # Create a List object for the tail, not a Python list
         tail_list = List(elements=value.elements[1:])
-        return match_pattern(pattern.tail, tail_list, head_env)
+        tail_env = match_pattern(pattern.tail, tail_list, head_env)
+        return tail_env
     
     if isinstance(pattern, PatternTuple):
         if not isinstance(value, Tuple):
@@ -528,6 +554,13 @@ def create_char_primitives():
             return chr(int_val)
         raise ValueError(f"chr expects an integer in range 0-1114111, got: {int_val}")
     
+    def intToString_impl(int_val):
+        if isinstance(int_val, int):
+            # Convert to string and then to List of Char for consistency with Lumi strings
+            str_val = str(int_val)
+            return List(elements=[Char(value=c) for c in str_val])
+        raise ValueError(f"intToString expects an integer, got: {type(int_val)}")
+    
     # Create single-argument functions using lambda
     primitives['isAlpha'] = lambda char: is_alpha_impl(char)
     primitives['isDigit'] = lambda char: is_digit_impl(char)
@@ -538,6 +571,7 @@ def create_char_primitives():
     primitives['toLower'] = lambda char: to_lower_impl(char)
     primitives['ord'] = lambda char: char_to_ord_impl(char)
     primitives['chr'] = lambda int_val: char_from_ord_impl(int_val)
+    primitives['intToString'] = lambda int_val: intToString_impl(int_val)
     
     return primitives
 

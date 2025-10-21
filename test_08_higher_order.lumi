@@ -1,0 +1,10 @@
+module Main where
+
+-- Test: Higher-Order Functions
+apply f x = f x
+compose f g x = f (g x)
+
+double x = x * 2
+increment x = x + 1
+
+main x = let r1 = "apply double 5 = " ++ intToString (apply double 5) in let r2 = "compose double increment 5 = " ++ intToString (compose double increment 5) in putStr (r1 ++ "\n" ++ r2)

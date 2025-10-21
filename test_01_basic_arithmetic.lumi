@@ -1,0 +1,9 @@
+module Main where
+
+-- Test: Basic Arithmetic Operations
+add x y = x + y
+sub x y = x - y
+mul x y = x * y
+div x y = x / y
+
+main x = putStr ("5 + 3 = " ++ intToString (add 5 3) ++ "\n" ++ "10 - 4 = " ++ intToString (sub 10 4) ++ "\n" ++ "6 * 7 = " ++ intToString (mul 6 7) ++ "\n" ++ "15 / 3 = " ++ intToString (div 15 3))
