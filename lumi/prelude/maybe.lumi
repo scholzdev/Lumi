@@ -1,0 +1,91 @@
+module Maybe (Maybe, Just, Nothing, isJust, isNothing, fromMaybe, maybe, mapMaybe) where
+
+-- Maybe type representation:
+-- Nothing = 0
+-- Just x = (1, x)
+
+-- Constructors
+nothing = 0
+just x = (1, x)
+
+-- Type checks
+isNothing m = match m with
+  | 0 -> True
+  | _ -> False
+
+isJust m = match m with
+  | 0 -> False
+  | _ -> True
+
+-- Extract value with default
+fromMaybe defaultVal m = match m with
+  | 0 -> defaultVal
+  | (tag, value) -> value
+
+-- Maybe eliminator (like maybe in Haskell)
+-- maybe :: b -> (a -> b) -> Maybe a -> b
+maybeElim defaultVal f m = match m with
+  | 0 -> defaultVal
+  | (tag, value) -> f value
+
+-- Map over Maybe
+mapMaybe f m = match m with
+  | 0 -> 0
+  | (tag, value) -> (1, f value)
+
+-- Bind operation (flatMap/>>= in Haskell)
+bindMaybe m f = match m with
+  | 0 -> 0
+  | (tag, value) -> f value
+
+-- Chain multiple Maybe operations
+-- andThen is like >>= but with flipped arguments
+andThen f m = bindMaybe m f
+
+-- Get value or error
+fromJust m = match m with
+  | 0 -> 0
+  | (tag, value) -> value
+
+-- Filter: Keep Just if predicate is true, otherwise Nothing
+filterMaybe pred m = match m with
+  | 0 -> 0
+  | (tag, value) -> if pred value then m else 0
+
+-- Combine two Maybes with a function
+-- liftM2 :: (a -> b -> c) -> Maybe a -> Maybe b -> Maybe c
+liftM2 f ma mb = match ma with
+  | 0 -> 0
+  | (tagA, valueA) -> match mb with
+      | 0 -> 0
+      | (tagB, valueB) -> (1, f valueA valueB)
+
+-- Get first Just value, or Nothing if both are Nothing
+orElse ma mb = match ma with
+  | 0 -> mb
+  | _ -> ma
+
+-- Convert list to Maybe (head of list)
+listToMaybe xs = match xs with
+  | [] -> 0
+  | (y:ys) -> (1, y)
+
+-- Convert Maybe to list
+maybeToList m = match m with
+  | 0 -> []
+  | (tag, value) -> [value]
+
+-- Collect all Just values from a list of Maybes
+catMaybes xs = match xs with
+  | [] -> []
+  | (m:ms) -> match m with
+      | 0 -> catMaybes ms
+      | (tag, value) -> value : catMaybes ms
+
+-- Map function that returns Maybe over list, collect Just values
+mapMaybeList f xs = catMaybes (mapList f xs)
+
+-- Helper: map for lists (since we can't import List here)
+mapList f xs = match xs with
+  | [] -> []
+  | (y:ys) -> f y : mapList f ys

@@ -1,0 +1,31 @@
+module Main where
+
+-- Maybe type: Nothing = 0, Just x = (1, x)
+nothing = 0
+just x = (1, x)
+
+isNothing m = match m with
+  | 0 -> True
+  | _ -> False
+
+isJust m = match m with
+  | 0 -> False
+  | _ -> True
+
+fromMaybe defaultVal m = match m with
+  | 0 -> defaultVal
+  | (tag, value) -> value
+
+mapMaybe f m = match m with
+  | 0 -> 0
+  | (tag, value) -> (1, f value)
+
+-- Safe division
+safeDiv x y = if y == 0 then nothing else just (x / y)
+
+-- Safe head
+safeHead xs = match xs with
+  | [] -> nothing
+  | (y:ys) -> just y
+
+main x = putStr ("Maybe Type Works!" ++ "\n" ++ "Just 42: " ++ intToString (fromMaybe 0 (just 42)) ++ "\n" ++ "Nothing: " ++ intToString (fromMaybe 999 nothing) ++ "\n" ++ "safeDiv 10 2: " ++ intToString (fromMaybe 0 (safeDiv 10 2)) ++ "\n" ++ "safeDiv 10 0: " ++ intToString (fromMaybe 999 (safeDiv 10 0)) ++ "\n" ++ "safeHead [1,2,3]: " ++ intToString (fromMaybe 0 (safeHead [1, 2, 3])) ++ "\n" ++ "safeHead []: " ++ intToString (fromMaybe 999 (safeHead [])))

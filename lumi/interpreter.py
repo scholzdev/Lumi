@@ -155,9 +155,10 @@ def eval_ast(node, env=None):
             else:
                 non_func_items.append(item)
         
-        # Store traits in environment
+        # Store traits and type signatures in environment
         env['_traits'] = traits
         env['_trait_impls'] = trait_impls
+        env['_type_sigs'] = type_sigs_by_name
         
         # Create combined functions for each name
         for func_name, func_defs in func_defs_by_name.items():
@@ -640,6 +641,12 @@ def create_list_primitives():
 
     # Type function - returns type signature of functions by name
     def type_impl(func_name):
+        # Check if type signatures are stored in environment
+        if '_type_sigs' in env and func_name in env['_type_sigs']:
+            type_expr = env['_type_sigs'][func_name]
+            # Convert TypeArrow AST to string
+            return type_expr_to_string(type_expr)
+        
         # Dictionary of known function type signatures
         type_signatures = {
             'head': '[a] -> a',
@@ -655,6 +662,21 @@ def create_list_primitives():
         
         # Default fallback
         return "a -> b"
+    
+    # Helper to convert type expression AST to string
+    def type_expr_to_string(type_expr):
+        from .ast_nodes import TypeArrow, TypeVar
+        if isinstance(type_expr, TypeVar):
+            return type_expr.name
+        elif isinstance(type_expr, TypeArrow):
+            left = type_expr_to_string(type_expr.left)
+            right = type_expr_to_string(type_expr.right)
+            # Add parentheses if left is also an arrow
+            if isinstance(type_expr.left, TypeArrow):
+                left = f"({left})"
+            return f"{left} -> {right}"
+        else:
+            return str(type_expr)
 
     # Create single-argument functions
     primitives['head'] = lambda lst: head_impl(lst)
@@ -663,6 +685,7 @@ def create_list_primitives():
     primitives['length'] = lambda lst: length_impl(lst)
     primitives['putStr'] = lambda s: putStr_impl(s)
     primitives['show'] = lambda x: show_impl(x)
+    primitives['type'] = lambda func_name: type_impl(func_name)
     
     # Store type signatures for primitive functions
     primitives['_type_head'] = '[a] -> a'
